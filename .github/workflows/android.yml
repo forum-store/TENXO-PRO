@@ -1,5 +1,5 @@
 
-name: Build TENXO PRO APK
+name: TENXO PRO APK Build
 
 on:
   workflow_dispatch:
@@ -13,61 +13,54 @@ permissions:
 
 jobs:
   build:
-    name: TENXO PRO Android
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout Repository
+      - name: Checkout
         uses: actions/checkout@v5
 
-      - name: Setup Java 17
+      - name: Setup Java
         uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Setup Gradle 8.9
+      - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v5
         with:
           gradle-version: '8.9'
 
-      - name: Extract TENXO PRO ZIP
+      - name: Extract TENXO PRO
         shell: bash
         run: |
           mkdir -p extracted
-
-          ZIP=$(find . -type f \
-            -iname "TENXO-PRO-GOJO-FINAL.zip" \
-            | head -n 1)
+          ZIP=$(find . -type f -iname "TENXO-PRO-TOTEM-LOCK-SIZE-COLOR.zip" | head -n 1)
 
           if [ -z "$ZIP" ]; then
-            echo "ERROR: TENXO PRO ZIP tidak ditemukan"
+            echo "ZIP TENXO PRO tidak ditemukan"
             exit 1
           fi
 
           unzip -oq "$ZIP" -d extracted
 
-          SETTINGS=$(find extracted -type f \
-            \( -name settings.gradle -o -name settings.gradle.kts \) \
-            | head -n 1)
+          SETTINGS=$(find extracted -type f -name settings.gradle | head -n 1)
 
           if [ -z "$SETTINGS" ]; then
-            echo "ERROR: settings.gradle tidak ditemukan"
+            echo "settings.gradle tidak ditemukan"
             exit 1
           fi
 
-          PROJECT_DIR=$(dirname "$SETTINGS")
-          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+          echo "PROJECT_DIR=$(dirname "$SETTINGS")" >> "$GITHUB_ENV"
 
       - name: Build APK
         run: |
           cd "$PROJECT_DIR"
           gradle --no-daemon clean assembleDebug
 
-      - name: Upload TENXO PRO APK
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: TENXO-PRO-GOJO-APK
-          path: extracted/**/app/build/outputs/apk/debug/app-debug.apk
+          name: TENXO-PRO-APK
+          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 7
