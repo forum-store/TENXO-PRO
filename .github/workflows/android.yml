@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout Source
+      - name: Checkout Repository
         uses: actions/checkout@v5
 
       - name: Setup Java 17
@@ -26,45 +26,21 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Setup Gradle 8.9
+      - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v5
         with:
           gradle-version: '8.9'
 
-      - name: Extract TENXO PRO Source
+      - name: Build APK
         run: |
-          ZIP_FILE=$(find . -type f -iname "TENXO-PRO.zip" | head -n 1)
-          if [ -z "$ZIP_FILE" ]; then
-            echo "TENXO-PRO.zip tidak ditemukan!"
-            exit 1
-          fi
-
-          mkdir -p extracted
-          unzip -oq "$ZIP_FILE" -d extracted
-
-          SETTINGS=$(find extracted -type f \
-            \( -name settings.gradle -o -name settings.gradle.kts \) \
-            | head -n 1)
-
-          if [ -z "$SETTINGS" ]; then
-            echo "settings.gradle tidak ditemukan dalam ZIP!"
-            find extracted -maxdepth 4 -type f
-            exit 1
-          fi
-
-          PROJECT_DIR=$(dirname "$SETTINGS")
-          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
-          echo "Project ditemukan: $PROJECT_DIR"
-
-      - name: Build TENXO PRO
-        run: |
-          cd "$PROJECT_DIR"
-          gradle --no-daemon clean assembleDebug
+          gradle --no-daemon \
+            -p . \
+            clean assembleDebug
 
       - name: Upload TENXO PRO APK
         uses: actions/upload-artifact@v4
         with:
           name: TENXO-PRO-APK
-          path: extracted/**/app/build/outputs/apk/debug/app-debug.apk
+          path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 7
